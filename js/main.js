@@ -302,4 +302,10 @@
 
   initFromUrl(); setColor(state.hex); renderRecents(); renderFavorites(); updateThemeIcon(); updateGradient(); updateContrast();
   if(window.lucide)lucide.createIcons();
+
+  // Offline support: register the service worker (HTTPS or localhost only).
+  const swAllowed = location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname);
+  if ("serviceWorker" in navigator && swAllowed) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* offline caching unavailable */ });
+  }
 })();
