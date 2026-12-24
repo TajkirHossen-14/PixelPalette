@@ -308,7 +308,7 @@ PixelPalette/
 
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
 
-## 🤝 Contributing
+## 🤝🏼 Contributing
 
 Contributions are always welcome!
 
