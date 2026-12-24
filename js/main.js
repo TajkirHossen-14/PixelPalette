@@ -199,7 +199,7 @@
     $("#foreground-label").textContent=fg; $("#background-label").textContent=bg; $("#contrast-ratio").textContent=`${ratio.toFixed(2)}:1`;
     const aa=ratio>=4.5, aaa=ratio>=7;
     setBadge($("#aa-badge"),aa,"AA"); setBadge($("#aaa-badge"),aaa,"AAA");
-    $("#contrast-note").textContent = aaa ? "Excellent — passes AAA for normal and large text." : aa ? "Passes AA for normal text and AAA for large text." : ratio>=3 ? "Passes AA for large text only. Increase the contrast for body text." : "Does not meet WCAG text contrast. Try lighter or darker colors.";
+    $("#contrast-note").textContent = aaa ? "Excellent – passes AAA for normal and large text." : aa ? "Passes AA for normal text and AAA for large text." : ratio>=3 ? "Passes AA for large text only. Increase the contrast for body text." : "Does not meet WCAG text contrast. Try lighter or darker colors.";
   }
   function setBadge(el, pass, label) { el.className=pass?"pass":"fail"; el.innerHTML=`<i data-lucide="${pass?"check":"x"}"></i> ${label}`; if(window.lucide)lucide.createIcons(); }
 
@@ -295,13 +295,49 @@
 
   const savedTheme=storage.get("pixelpalette-theme",null); const dark=savedTheme?savedTheme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme=dark?"dark":"light";
-  function updateThemeIcon(){const isDark=document.documentElement.dataset.theme==="dark";$("#theme-toggle").innerHTML=`<i data-lucide="${isDark?"sun":"moon"}"></i>`;$("#theme-toggle").setAttribute("aria-label",`Switch to ${isDark?"light":"dark"} mode`);if(window.lucide)lucide.createIcons();}
+  function updateThemeIcon(){const isDark=document.documentElement.dataset.theme==="dark";$("#theme-toggle").innerHTML=`<i data-lucide="${isDark?"moon":"sun"}"></i>`;$("#theme-toggle").setAttribute("aria-label",`Switch to ${isDark?"light":"dark"} mode`);if(window.lucide)lucide.createIcons();}
   $("#theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;storage.set("pixelpalette-theme",next);updateThemeIcon();});
 
   function initFromUrl(){const params=new URLSearchParams(location.search),encoded=params.get("palette"),type=params.get("type");if(type&&["complementary","analogous","triadic","monochromatic"].includes(type))state.paletteType=type;if(encoded){const first=encoded.split(",")[0];if(/^[0-9a-f]{6}$/i.test(first))state.hex=`#${first.toUpperCase()}`;}$$(".palette-tab").forEach(t=>{const active=t.dataset.type===state.paletteType;t.classList.toggle("active",active);t.setAttribute("aria-selected",active);});}
 
   initFromUrl(); setColor(state.hex); renderRecents(); renderFavorites(); updateThemeIcon(); updateGradient(); updateContrast();
   if(window.lucide)lucide.createIcons();
+
+  // Highlight the nav link of the section currently in view.
+  const navLinks = $$(".nav-link");
+  if (navLinks.length && "IntersectionObserver" in window) {
+    const linkById = new Map(navLinks.map(link => [link.getAttribute("href").slice(1), link]));
+    const visible = new Set();
+    // A clicked section keeps its highlight until the user scrolls manually or past it,
+    // so side-by-side cards (Gradient Studio / Contrast Checker) never steal each other's highlight.
+    let preferredId = null;
+    const setActive = (id) => navLinks.forEach(link => link.classList.toggle("active", link.getAttribute("href") === `#${id}`));
+    $$('a[href^="#"]').forEach(anchor => {
+      const id = anchor.getAttribute("href").slice(1);
+      if (!linkById.has(id)) return;
+      anchor.addEventListener("click", () => { preferredId = id; setActive(id); });
+    });
+    const releasePreference = () => { preferredId = null; };
+    window.addEventListener("wheel", releasePreference, { passive: true });
+    window.addEventListener("touchmove", releasePreference, { passive: true });
+    window.addEventListener("keydown", event => {
+      if (["ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " "].includes(event.key)) releasePreference();
+    });
+    const spy = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) visible.add(entry.target.id); else visible.delete(entry.target.id);
+      });
+      if (preferredId) {
+        const rect = document.getElementById(preferredId).getBoundingClientRect();
+        if (rect.bottom >= window.innerHeight * 0.3) return; // still on the way there or parked there
+        preferredId = null; // scrolled past it (e.g. scrollbar drag)
+      }
+      const current = [...linkById.keys()].find(id => visible.has(id));
+      navLinks.forEach(link => link.classList.remove("active"));
+      if (current) linkById.get(current)?.classList.add("active");
+    }, { rootMargin: "-30% 0px -60% 0px" });
+    linkById.forEach((_, id) => { const section = document.getElementById(id); if (section) spy.observe(section); });
+  }
 
   // Offline support: register the service worker (HTTPS or localhost only).
   const swAllowed = location.protocol === "https:" || ["localhost", "127.0.0.1"].includes(location.hostname);
