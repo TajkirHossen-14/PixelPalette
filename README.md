@@ -15,7 +15,7 @@ Create, explore, generate, and export stunning color palettes – all from a cle
 <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black" height="21.5">
 <br> <br>
 
-**🎯 Pick Colors • 🎨 Generate Palettes • 🌈 Create Gradients • 📤 Export & Share**
+**🎯 Pick Colors • 🎨 Generate Palettes • 🎚️ Shades & Tints • 🌈 Create Gradients • 📤 Export & Share • 📴 Works Offline**
 
 </div>
 
@@ -46,6 +46,8 @@ Whether you're a **UI/UX Designer**, **Frontend Developer**, **Graphic Designer*
 No installation. No backend. No login.
 
 Just open the website and start creating.
+
+Works offline too – install it as an app and keep creating without an internet connection.
 
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
 
@@ -85,6 +87,30 @@ Automatically generate professional palettes including:
 * 🔺 Triadic
 * 🟢 Analogous
 * 🌑 Monochromatic
+
+### 🔒 Lock & Shuffle
+
+Lock the colors you love and shuffle the rest.
+
+* Lock or unlock any swatch with one click
+* Hit **Shuffle** or press **Space** to regenerate unlocked colors
+* Locked colors stay exactly where they are
+
+### 🖼️ Image to Palette
+
+Upload any image and extract its dominant colors instantly.
+
+* 6-color palette from a single image
+* Powered by median-cut + k-means quantization – runs fully in your browser
+* Works with Save, Share, and every export option
+
+### 🎚️ Shades & Tints
+
+Generate a complete **50–950 scale** from your selected color.
+
+* 11 ready-to-use steps – tints mixed toward white, shades toward black
+* Click any step to copy its HEX value
+* Copy the whole scale as CSS variables
 
 ### 🎲 Surprise Me
 
@@ -151,6 +177,15 @@ Generate a unique URL containing your palette.
 
 Share it with anyone instantly.
 
+### 📴 Offline & Installable (PWA)
+
+PixelPalette is a full Progressive Web App.
+
+* Works offline after the first visit
+* Installable on desktop and mobile
+* Fonts and icons are self-hosted – zero external requests
+* Service Worker precaches the entire app shell
+
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
 
 ## 🖥️ Technologies Used
@@ -161,6 +196,8 @@ Share it with anyone instantly.
 * 🖌️ Canvas API
 * 👁️ EyeDropper API
 * 💾 localStorage
+* 🧩 Service Worker & Cache API (PWA)
+* 📲 Web App Manifest
 
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
 
@@ -190,6 +227,7 @@ Designed with a premium user experience in mind.
 * Light/Dark Mode
 * Rounded Components
 * Modern Typography
+* Sticky Section Navigation
 * Lucide Icons
 
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
@@ -216,6 +254,16 @@ index.html
 
 Or use **Live Server** in VS Code for the best experience.
 
+Prefer the command line? Serve it locally with:
+
+```bash
+python -m http.server 8080
+```
+
+Then open `http://localhost:8080`.
+
+> **Note:** Offline support (Service Worker) needs the site to be served over **HTTPS** or **localhost** – opening `index.html` directly from the file system still works, but without offline caching.
+
 <img width="100%" src="https://capsule-render.vercel.app/api?type=rect&color=381eaf&height=2&section=header"/>
 
 ## 📂 Project Structure
@@ -224,18 +272,24 @@ Or use **Live Server** in VS Code for the best experience.
 PixelPalette/
 │
 ├── index.html
+├── manifest.webmanifest
+├── sw.js
 │
-├── css
-│   └── style.css
+├── css/
+│   ├── style.css
+│   └── fonts.css
 │
-├── js
-│   └── main.js
+├── js/
+│   ├── main.js
+│   └── vendor/
+│       └── lucide.min.js
 │
 ├── Assets/
 │   ├── Banner/
-│   └── Favicon/
+│   ├── Favicon/
+│   └── fonts/
 │
-├── License
+├── LICENSE
 │
 └── README.md
 ```
