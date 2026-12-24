@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="PixelPalette – A polished, private color picker, palette generator, gradient builder, and contrast checker.">
   <meta name="theme-color" content="#7c3aed">
+  <meta property="og:title" content="PixelPalette – Color Picker & Palette Generator">
+  <meta property="og:description" content="Pick colors, build palettes, extract from images, check contrast, and export – right in your browser. Works offline.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://pixel-palette-pied.vercel.app/">
+  <meta property="og:image" content="https://pixel-palette-pied.vercel.app/Assets/Banner/PixelPalette_Banner.png">
+  <meta name="twitter:card" content="summary_large_image">
   <title>PixelPalette – Color Picker & Palette Generator</title>
   <link rel="stylesheet" href="css/fonts.css">
   <link rel="stylesheet" href="css/style.css">
@@ -26,14 +32,12 @@
       <div class="nav-links" aria-label="Page sections">
         <a class="nav-link" href="#color-picker">Choose Color</a>
         <a class="nav-link" href="#palette">Build Palette</a>
+        <a class="nav-link" href="#shades">Shades</a>
         <a class="nav-link" href="#gradient-studio">Gradient Studio</a>
         <a class="nav-link" href="#contrast-checker">Contrast Checker</a>
       </div>
       <div class="nav-actions">
         <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme"><i data-lucide="sun"></i></button>
-        <a class="github-link" href="https://github.com/TajkirHossen-14/PixelPalette" target="_blank" rel="noopener noreferrer" aria-label="Open PixelPalette on GitHub">
-          <i data-lucide="github"></i><span>GitHub</span><i class="external-icon" data-lucide="arrow-up-right"></i>
-        </a>
       </div>
     </nav>
   </header>
@@ -97,6 +101,7 @@
       <div class="card-heading palette-heading">
         <div><span class="step">02</span><h2 id="palette-title">Build Your Palette</h2></div>
         <div class="palette-actions">
+          <button class="button compact secondary" id="shuffle-button" type="button" title="Shuffle unlocked colors (Space)"><i data-lucide="shuffle"></i><span>Shuffle</span></button>
           <button class="button compact secondary" id="favorite-button" type="button"><i data-lucide="heart"></i><span>Save</span></button>
           <button class="button compact secondary" id="share-button" type="button"><i data-lucide="share-2"></i><span>Share</span></button>
         </div>
@@ -106,7 +111,9 @@
         <button class="palette-tab" role="tab" aria-selected="false" data-type="analogous">Analogous</button>
         <button class="palette-tab" role="tab" aria-selected="false" data-type="triadic">Triadic</button>
         <button class="palette-tab" role="tab" aria-selected="false" data-type="monochromatic">Monochromatic</button>
+        <button class="palette-tab" role="tab" aria-selected="false" data-type="image"><i data-lucide="image"></i> From Image</button>
       </div>
+      <input type="file" id="image-input" accept="image/*" hidden>
       <div class="palette-swatches" id="palette-swatches" aria-live="polite"></div>
       <div class="export-bar">
         <p><i data-lucide="shield-check"></i> Everything stays in your browser</p>
@@ -118,9 +125,18 @@
       </div>
     </section>
 
+    <section class="card shades-card" id="shades" aria-labelledby="shades-title">
+      <div class="card-heading">
+        <div><span class="step">03</span><h2 id="shades-title">Shades & Tints</h2></div>
+        <button class="button compact ghost" id="copy-shades-button" type="button"><i data-lucide="braces"></i> Copy CSS</button>
+      </div>
+      <p class="shades-hint">A ready-to-use 50–950 scale from your selected color. Click any step to copy it.</p>
+      <div class="shades-strip" id="shades-strip" aria-live="polite"></div>
+    </section>
+
     <section class="tools-grid" aria-label="Color tools">
       <article class="card tool-card gradient-card" id="gradient-studio">
-        <div class="card-heading"><div><span class="step">03</span><h2>Gradient Studio</h2></div><i class="heading-icon" data-lucide="blend"></i></div>
+        <div class="card-heading"><div><span class="step">04</span><h2>Gradient Studio</h2></div><i class="heading-icon" data-lucide="blend"></i></div>
         <div class="gradient-preview" id="gradient-preview"><span>Live Gradient</span></div>
         <div class="gradient-controls">
           <label>From <span><input type="color" id="gradient-color-one" value="#7c3aed"><code id="gradient-one-label">#7C3AED</code></span></label>
@@ -136,7 +152,7 @@
       </article>
 
       <article class="card tool-card contrast-card" id="contrast-checker">
-        <div class="card-heading"><div><span class="step">04</span><h2>Contrast Checker</h2></div><i class="heading-icon" data-lucide="scan-eye"></i></div>
+        <div class="card-heading"><div><span class="step">05</span><h2>Contrast Checker</h2></div><i class="heading-icon" data-lucide="scan-eye"></i></div>
         <div class="contrast-demo" id="contrast-demo"><strong>Read me clearly.</strong><span>Accessible design is better design.</span></div>
         <div class="contrast-colors">
           <label>Text <span><input type="color" id="contrast-foreground" value="#ffffff"><code id="foreground-label">#FFFFFF</code></span></label>
@@ -152,11 +168,11 @@
 
     <section class="library-grid" aria-label="Saved colors and palettes">
       <article class="card library-card">
-        <div class="card-heading"><div><span class="step">05</span><h2>Recent Colors</h2></div><button class="text-button" id="clear-recents" type="button">Clear</button></div>
+        <div class="card-heading"><div><span class="step">06</span><h2>Recent Colors</h2></div><button class="text-button" id="clear-recents" type="button">Clear</button></div>
         <div class="mini-swatches" id="recent-colors"><p class="empty-state">Your recent colors will appear here.</p></div>
       </article>
       <article class="card library-card">
-        <div class="card-heading"><div><span class="step">06</span><h2>Saved Palettes</h2></div><span class="count-badge" id="favorites-count">0 Saved</span></div>
+        <div class="card-heading"><div><span class="step">07</span><h2>Saved Palettes</h2></div><span class="count-badge" id="favorites-count">0 Saved</span></div>
         <div class="saved-palettes" id="saved-palettes"><p class="empty-state">Save a palette to keep it close.</p></div>
       </article>
     </section>
@@ -176,6 +192,7 @@
         <h3>Tools</h3>
         <a href="#color-picker">Choose Color</a>
         <a href="#palette">Build Palette</a>
+        <a href="#shades">Shades & Tints</a>
         <a href="#gradient-studio">Gradient Studio</a>
         <a href="#contrast-checker">Contrast Checker</a>
       </nav>
