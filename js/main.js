@@ -11,6 +11,7 @@
   const state = {
     hex: "#7C3AED", hue: 262, saturation: 83, value: 93,
     paletteType: "complementary", palette: [],
+    locks: [false, false, false, false, false], imagePalette: null,
     recents: storage.get("pixelpalette-recents", []),
     favorites: storage.get("pixelpalette-favorites", [])
   };
@@ -126,10 +127,44 @@
     return [make(base.h,base.s,clamp(base.l-14,8,94)), hex, make(base.h,base.s,clamp(base.l+14,8,94)), make(base.h+180,base.s,base.l), make(base.h+180,clamp(base.s-20,8,96),clamp(base.l+12,8,94))];
   }
 
+  function generatePalette() {
+    if (state.paletteType === "image" && state.imagePalette?.length) return [...state.imagePalette];
+    return paletteFor(state.hex, state.paletteType === "image" ? "complementary" : state.paletteType);
+  }
+
+  function renderSwatches() {
+    els.swatches.classList.toggle("count-6", state.palette.length === 6);
+    els.swatches.innerHTML = state.palette.map((hex, index) => `<div class="palette-swatch${state.locks[index] ? " locked" : ""}" style="background:${hex};color:${readableText(hex)}" data-color="${hex}" role="button" tabindex="0" aria-label="Use and copy color ${hex}"><button class="swatch-lock" data-lock="${index}" type="button" aria-label="${state.locks[index] ? "Unlock" : "Lock"} color ${hex}" title="${state.locks[index] ? "Unlock" : "Lock"}"><i data-lucide="${state.locks[index] ? "lock" : "unlock"}"></i></button><span>${hex}</span></div>`).join("");
+    if (window.lucide) lucide.createIcons();
+  }
+
   function renderPalette() {
-    state.palette = paletteFor(state.hex, state.paletteType);
-    els.swatches.innerHTML = state.palette.map((hex, index) => `<button class="palette-swatch" style="background:${hex};color:${readableText(hex)}" data-color="${hex}" aria-label="Use and copy color ${hex}"><span>${hex}</span></button>`).join("");
+    const fresh = generatePalette(), prev = state.palette;
+    if (fresh.length !== prev.length) state.locks = fresh.map(() => false);
+    state.palette = fresh.map((hex, i) => state.locks[i] && prev[i] ? prev[i] : hex);
+    renderSwatches();
     updateFavoriteButton();
+  }
+
+  function shufflePalette() {
+    const prev = [...state.palette];
+    const fresh = state.paletteType === "image"
+      ? prev.map(() => hslToHex(Math.random() * 360, 55 + Math.random() * 35, 40 + Math.random() * 30))
+      : paletteFor(hslToHex(Math.random() * 360, 55 + Math.random() * 40, 40 + Math.random() * 25), state.paletteType);
+    state.palette = fresh.map((hex, i) => state.locks[i] && prev[i] ? prev[i] : hex);
+    renderSwatches(); updateFavoriteButton();
+    showToast("Palette shuffled", "shuffle");
+  }
+
+  // Shades & Tints: 50–950 scale, tints mixed toward white, shades toward black.
+  const SHADE_STEPS = [[50, .9, "white"], [100, .8, "white"], [200, .6, "white"], [300, .4, "white"], [400, .2, "white"], [500, 0, ""], [600, .2, "black"], [700, .4, "black"], [800, .6, "black"], [900, .8, "black"], [950, .9, "black"]];
+  function mixHex(hex, target, t) {
+    const a = hexToRgb(hex), b = target === "white" ? { r: 255, g: 255, b: 255 } : { r: 0, g: 0, b: 0 };
+    return rgbToHex(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
+  }
+  function shadesFor(hex) { return SHADE_STEPS.map(([step, t, target]) => ({ step, hex: t ? mixHex(hex, target, t) : hex })); }
+  function renderShades() {
+    $("#shades-strip").innerHTML = shadesFor(state.hex).map(s => `<button class="shade-swatch" style="background:${s.hex};color:${readableText(s.hex)}" data-shade="${s.hex}" aria-label="Copy step ${s.step}, ${s.hex}"><span class="shade-step">${s.step}</span><span class="shade-hex">${s.hex}</span></button>`).join("");
   }
 
   function setColor(hex, options = {}) {
@@ -152,7 +187,7 @@
     $("meta[name='theme-color']").content = normalized;
     $("#gradient-color-one").value = normalized.toLowerCase();
     $("#contrast-background").value = normalized.toLowerCase();
-    updateGradient(); updateContrast(); renderPalette();
+    updateGradient(); updateContrast(); renderPalette(); renderShades();
     if (options.save) addRecent(normalized);
   }
 
@@ -260,10 +295,92 @@
 
   $$(".copy-button").forEach(button=>button.addEventListener("click",()=>copyText($(`#${button.dataset.copyTarget}`).textContent)));
   $("#swatch-copy").addEventListener("click",()=>copyText(state.hex));
-  els.swatches.addEventListener("click",event=>{const swatch=event.target.closest("[data-color]");if(swatch){setColor(swatch.dataset.color,{save:true});copyText(swatch.dataset.color,"Color copied & applied");}});
+  els.swatches.addEventListener("click",event=>{
+    const lockButton=event.target.closest("[data-lock]");
+    if(lockButton){const i=Number(lockButton.dataset.lock);state.locks[i]=!state.locks[i];renderSwatches();showToast(state.locks[i]?"Color locked":"Color unlocked",state.locks[i]?"lock":"unlock");return;}
+    const swatch=event.target.closest("[data-color]");if(swatch){setColor(swatch.dataset.color,{save:true});copyText(swatch.dataset.color,"Color copied & applied");}
+  });
+  els.swatches.addEventListener("keydown",event=>{
+    if((event.key==="Enter"||event.key===" ")&&event.target.classList?.contains("palette-swatch")){event.preventDefault();const hex=event.target.dataset.color;setColor(hex,{save:true});copyText(hex,"Color copied & applied");}
+  });
   els.recents.addEventListener("click",event=>{const swatch=event.target.closest("[data-color]");if(swatch)setColor(swatch.dataset.color,{save:true});});
   $("#clear-recents").addEventListener("click",()=>{state.recents=[];storage.set("pixelpalette-recents",[]);renderRecents();showToast("Recent colors cleared","trash-2");});
-  $$(".palette-tab").forEach(tab=>tab.addEventListener("click",()=>{$$(".palette-tab").forEach(t=>{t.classList.remove("active");t.setAttribute("aria-selected","false")});tab.classList.add("active");tab.setAttribute("aria-selected","true");state.paletteType=tab.dataset.type;renderPalette();}));
+  $$(".palette-tab").forEach(tab=>tab.addEventListener("click",()=>{
+    if(tab.dataset.type==="image"){$("#image-input").click();return;}
+    $$(".palette-tab").forEach(t=>{t.classList.remove("active");t.setAttribute("aria-selected","false")});tab.classList.add("active");tab.setAttribute("aria-selected","true");state.paletteType=tab.dataset.type;renderPalette();
+  }));
+
+  // Image → Palette: median-cut quantization on a downscaled copy of the image.
+  function boxRange(box) {
+    const mins=[255,255,255],maxs=[0,0,0];
+    box.forEach(p=>{for(let c=0;c<3;c++){if(p[c]<mins[c])mins[c]=p[c];if(p[c]>maxs[c])maxs[c]=p[c];}});
+    const ranges=[maxs[0]-mins[0],maxs[1]-mins[1],maxs[2]-mins[2]],channel=ranges.indexOf(Math.max(...ranges));
+    return { max: ranges[channel], channel };
+  }
+  function extractPalette(imageData, count = 6) {
+    const pixels=[];
+    for(let i=0;i<imageData.data.length;i+=4){if(imageData.data[i+3]<125)continue;pixels.push([imageData.data[i],imageData.data[i+1],imageData.data[i+2]]);}
+    if(!pixels.length)return [];
+    const boxes=[pixels];
+    while(boxes.length<count){
+      let best=-1,bestRange=-1;
+      boxes.forEach((box,idx)=>{if(box.length<2)return;const range=boxRange(box);if(range.max>bestRange){bestRange=range.max;best=idx;}});
+      if(best<0)break;
+      const box=boxes[best],channel=boxRange(box).channel;
+      box.sort((a,b)=>a[channel]-b[channel]);
+      const mid=box.length>>1;
+      boxes.splice(best,1,box.slice(0,mid),box.slice(mid));
+    }
+    const averaged=boxes.map(box=>{const sum=box.reduce((acc,p)=>[acc[0]+p[0],acc[1]+p[1],acc[2]+p[2]],[0,0,0]);return [sum[0]/box.length,sum[1]/box.length,sum[2]/box.length];});
+    // Refine with a few k-means passes so flat regions resolve to their true colors.
+    let centroids=averaged;
+    for(let pass=0;pass<8;pass++){
+      const sums=centroids.map(()=>[0,0,0,0]);
+      pixels.forEach(p=>{
+        let best=0,bestD=Infinity;
+        centroids.forEach((c,idx)=>{const d=(p[0]-c[0])**2+(p[1]-c[1])**2+(p[2]-c[2])**2;if(d<bestD){bestD=d;best=idx;}});
+        sums[best][0]+=p[0];sums[best][1]+=p[1];sums[best][2]+=p[2];sums[best][3]++;
+      });
+      centroids=sums.map((s,idx)=>s[3]?[s[0]/s[3],s[1]/s[3],s[2]/s[3]]:centroids[idx]);
+    }
+    const hexes=centroids.map(c=>rgbToHex(c[0],c[1],c[2]));
+    const kept=[];
+    hexes.forEach(hex=>{const a=hexToRgb(hex);if(!kept.some(k=>{const b=hexToRgb(k);return Math.hypot(a.r-b.r,a.g-b.g,a.b-b.b)<24;}))kept.push(hex);});
+    return (kept.length>=2?kept:hexes).sort((a,b)=>luminance(b)-luminance(a));
+  }
+  $("#image-input").addEventListener("change",()=>{
+    const file=$("#image-input").files[0];$("#image-input").value="";
+    if(!file)return;
+    if(!file.type.startsWith("image/")){showToast("Please choose an image file","circle-alert");return;}
+    const url=URL.createObjectURL(file),img=new Image();
+    img.onload=()=>{
+      try{
+        const canvas=document.createElement("canvas"),scale=Math.min(1,120/Math.max(img.width,img.height));
+        canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+        const ctx=canvas.getContext("2d",{willReadFrequently:true});ctx.drawImage(img,0,0,canvas.width,canvas.height);
+        const colors=extractPalette(ctx.getImageData(0,0,canvas.width,canvas.height),6);
+        if(!colors.length){showToast("Couldn't read colors from that image","circle-alert");return;}
+        state.imagePalette=colors;state.paletteType="image";state.locks=colors.map(()=>false);state.palette=[...colors];
+        $$(".palette-tab").forEach(t=>{const active=t.dataset.type==="image";t.classList.toggle("active",active);t.setAttribute("aria-selected",active);});
+        renderSwatches();updateFavoriteButton();
+        showToast(`${colors.length} colors extracted from image`,"image");
+      }catch{showToast("Couldn't process that image","circle-alert");}
+      finally{URL.revokeObjectURL(url);}
+    };
+    img.onerror=()=>{URL.revokeObjectURL(url);showToast("Couldn't load that image","circle-alert");};
+    img.src=url;
+  });
+
+  $("#shuffle-button").addEventListener("click",shufflePalette);
+  window.addEventListener("keydown",event=>{
+    if(event.key!==" "||event.repeat)return;
+    const active=document.activeElement;
+    if(active&&(active.matches("input, textarea, select, button, a, [role='button']")||active.isContentEditable))return;
+    event.preventDefault();shufflePalette();
+  });
+
+  $("#shades-strip").addEventListener("click",event=>{const swatch=event.target.closest("[data-shade]");if(swatch)copyText(swatch.dataset.shade,`${swatch.dataset.shade} copied`);});
+  $("#copy-shades-button").addEventListener("click",()=>copyText(`:root {\n${shadesFor(state.hex).map(s=>`  --color-${s.step}: ${s.hex};`).join("\n")}\n}`,"Shades CSS copied"));
 
   els.favorite.addEventListener("click",()=>{
     const key=favoriteKey(),existing=state.favorites.findIndex(item=>favoriteKey(item.colors)===key);
@@ -273,7 +390,7 @@
   els.saved.addEventListener("click",event=>{
     const deleteButton=event.target.closest("[data-delete]");
     if(deleteButton){state.favorites=state.favorites.filter(item=>String(item.id)!==deleteButton.dataset.delete);storage.set("pixelpalette-favorites",state.favorites);renderFavorites();updateFavoriteButton();return;}
-    const strip=event.target.closest("[data-id]"); if(strip){const item=state.favorites.find(p=>String(p.id)===strip.dataset.id);if(item){state.paletteType=item.type||"complementary";setColor(item.colors[1]||item.colors[0],{save:true});$$(".palette-tab").forEach(t=>t.classList.toggle("active",t.dataset.type===state.paletteType));showToast("Saved palette loaded","folder-open");}}
+    const strip=event.target.closest("[data-id]"); if(strip){const item=state.favorites.find(p=>String(p.id)===strip.dataset.id);if(item){state.paletteType=item.type||"complementary";if(item.type==="image")state.imagePalette=[...item.colors];setColor(item.colors[1]||item.colors[0],{save:true});$$(".palette-tab").forEach(t=>t.classList.toggle("active",t.dataset.type===state.paletteType));showToast("Saved palette loaded","folder-open");}}
   });
 
   $("#copy-css-button").addEventListener("click",()=>copyText(`:root {\n${state.palette.map((c,i)=>`  --color-${i+1}: ${c};`).join("\n")}\n}`,"CSS variables copied"));
@@ -282,8 +399,8 @@
   $("#export-png-button").addEventListener("click",()=>{
     const canvas=$("#export-canvas"),ctx=canvas.getContext("2d");canvas.width=1400;canvas.height=800;
     ctx.fillStyle="#F8F7FB";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#17151F";ctx.font="700 64px Space Grotesk, sans-serif";ctx.fillText("PixelPalette",80,115);ctx.fillStyle="#716D7D";ctx.font="400 25px Inter, sans-serif";ctx.fillText(`${state.paletteType[0].toUpperCase()+state.paletteType.slice(1)} palette`,82,160);
-    const width=248,gap=16,start=80;state.palette.forEach((color,i)=>{const x=start+i*(width+gap);ctx.fillStyle=color;roundRect(ctx,x,230,width,400,24);ctx.fill();ctx.fillStyle="#17151F";ctx.font="600 23px monospace";ctx.fillText(color,x,685);});
-    const gradient=ctx.createLinearGradient(80,0,1320,0);state.palette.forEach((c,i)=>gradient.addColorStop(i/(state.palette.length-1),c));ctx.fillStyle=gradient;roundRect(ctx,80,720,1240,26,13);ctx.fill();
+    const count=state.palette.length,gap=16,start=80,width=Math.floor((1240-(count-1)*gap)/count);state.palette.forEach((color,i)=>{const x=start+i*(width+gap);ctx.fillStyle=color;roundRect(ctx,x,230,width,400,24);ctx.fill();ctx.fillStyle="#17151F";ctx.font="600 23px monospace";ctx.fillText(color,x,685);});
+    const gradient=ctx.createLinearGradient(80,0,1320,0);state.palette.forEach((c,i)=>gradient.addColorStop(i/Math.max(1,state.palette.length-1),c));ctx.fillStyle=gradient;roundRect(ctx,80,720,1240,26,13);ctx.fill();
     const link=document.createElement("a");link.download=`pixelpalette-${Date.now()}.png`;link.href=canvas.toDataURL("image/png");link.click();showToast("Palette PNG downloaded","download");
   });
   function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
@@ -298,7 +415,16 @@
   function updateThemeIcon(){const isDark=document.documentElement.dataset.theme==="dark";$("#theme-toggle").innerHTML=`<i data-lucide="${isDark?"moon":"sun"}"></i>`;$("#theme-toggle").setAttribute("aria-label",`Switch to ${isDark?"light":"dark"} mode`);if(window.lucide)lucide.createIcons();}
   $("#theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;storage.set("pixelpalette-theme",next);updateThemeIcon();});
 
-  function initFromUrl(){const params=new URLSearchParams(location.search),encoded=params.get("palette"),type=params.get("type");if(type&&["complementary","analogous","triadic","monochromatic"].includes(type))state.paletteType=type;if(encoded){const first=encoded.split(",")[0];if(/^[0-9a-f]{6}$/i.test(first))state.hex=`#${first.toUpperCase()}`;}$$(".palette-tab").forEach(t=>{const active=t.dataset.type===state.paletteType;t.classList.toggle("active",active);t.setAttribute("aria-selected",active);});}
+  function initFromUrl(){
+    const params=new URLSearchParams(location.search),encoded=params.get("palette"),type=params.get("type");
+    if(type&&["complementary","analogous","triadic","monochromatic","image"].includes(type))state.paletteType=type;
+    if(encoded){
+      const parts=encoded.split(",");
+      if(state.paletteType==="image"&&parts.length>=2&&parts.every(c=>/^[0-9a-f]{6}$/i.test(c))){state.imagePalette=parts.map(c=>`#${c.toUpperCase()}`);}
+      else if(/^[0-9a-f]{6}$/i.test(parts[0])){state.hex=`#${parts[0].toUpperCase()}`;if(state.paletteType==="image")state.paletteType="complementary";}
+    }
+    $$(".palette-tab").forEach(t=>{const active=t.dataset.type===state.paletteType;t.classList.toggle("active",active);t.setAttribute("aria-selected",active);});
+  }
 
   initFromUrl(); setColor(state.hex); renderRecents(); renderFavorites(); updateThemeIcon(); updateGradient(); updateContrast();
   if(window.lucide)lucide.createIcons();
