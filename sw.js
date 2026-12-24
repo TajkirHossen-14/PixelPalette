@@ -1,7 +1,7 @@
 /* PixelPalette Service Worker – offline app shell caching */
 "use strict";
 
-const VERSION = "v1";
+const VERSION = "v4";
 const CACHE_NAME = `pixelpalette-${VERSION}`;
 
 const PRECACHE_URLS = [
