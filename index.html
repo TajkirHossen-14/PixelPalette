@@ -23,8 +23,14 @@
         <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
         <span>PixelPalette</span>
       </a>
+      <div class="nav-links" aria-label="Page sections">
+        <a class="nav-link" href="#color-picker">Choose Color</a>
+        <a class="nav-link" href="#palette">Build Palette</a>
+        <a class="nav-link" href="#gradient-studio">Gradient Studio</a>
+        <a class="nav-link" href="#contrast-checker">Contrast Checker</a>
+      </div>
       <div class="nav-actions">
-        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme"><i data-lucide="moon"></i></button>
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme"><i data-lucide="sun"></i></button>
         <a class="github-link" href="https://github.com/TajkirHossen-14/PixelPalette" target="_blank" rel="noopener noreferrer" aria-label="Open PixelPalette on GitHub">
           <i data-lucide="github"></i><span>GitHub</span><i class="external-icon" data-lucide="arrow-up-right"></i>
         </a>
@@ -44,7 +50,7 @@
     </section>
 
     <section class="workspace-grid" aria-label="Color workspace">
-      <article class="card picker-card">
+      <article class="card picker-card" id="color-picker">
         <div class="card-heading">
           <div><span class="step">01</span><h2>Choose a Color</h2></div>
           <label class="native-color-wrap" title="Open native color picker">
@@ -87,7 +93,7 @@
       </article>
     </section>
 
-    <section class="card palette-card" aria-labelledby="palette-title">
+    <section class="card palette-card" id="palette" aria-labelledby="palette-title">
       <div class="card-heading palette-heading">
         <div><span class="step">02</span><h2 id="palette-title">Build Your Palette</h2></div>
         <div class="palette-actions">
@@ -113,7 +119,7 @@
     </section>
 
     <section class="tools-grid" aria-label="Color tools">
-      <article class="card tool-card gradient-card">
+      <article class="card tool-card gradient-card" id="gradient-studio">
         <div class="card-heading"><div><span class="step">03</span><h2>Gradient Studio</h2></div><i class="heading-icon" data-lucide="blend"></i></div>
         <div class="gradient-preview" id="gradient-preview"><span>Live Gradient</span></div>
         <div class="gradient-controls">
@@ -129,7 +135,7 @@
         <div class="code-output"><code id="gradient-code"></code><button id="copy-gradient" type="button" aria-label="Copy gradient CSS"><i data-lucide="copy"></i></button></div>
       </article>
 
-      <article class="card tool-card contrast-card">
+      <article class="card tool-card contrast-card" id="contrast-checker">
         <div class="card-heading"><div><span class="step">04</span><h2>Contrast Checker</h2></div><i class="heading-icon" data-lucide="scan-eye"></i></div>
         <div class="contrast-demo" id="contrast-demo"><strong>Read me clearly.</strong><span>Accessible design is better design.</span></div>
         <div class="contrast-colors">
@@ -156,8 +162,33 @@
     </section>
   </main>
 
-  <footer class="site-footer container">
-    <p>© 2026 PixelPalette</p>
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand small" href="#top" aria-label="Back to top">
+          <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+          <span>PixelPalette</span>
+        </a>
+        <p>Color tools for designers and developers. Pick, build, and check beautiful palettes – right in your browser, no sign-up needed.</p>
+        <p class="footer-privacy"><i data-lucide="shield-check"></i> 100% private – everything stays on your device.</p>
+      </div>
+      <nav class="footer-col" aria-label="Tools">
+        <h3>Tools</h3>
+        <a href="#color-picker">Choose Color</a>
+        <a href="#palette">Build Palette</a>
+        <a href="#gradient-studio">Gradient Studio</a>
+        <a href="#contrast-checker">Contrast Checker</a>
+      </nav>
+      <nav class="footer-col" aria-label="Resources">
+        <h3>Resources</h3>
+        <a href="https://github.com/TajkirHossen-14/PixelPalette" target="_blank" rel="noopener noreferrer">GitHub <i data-lucide="arrow-up-right"></i></a>
+        <a href="https://github.com/TajkirHossen-14/PixelPalette/issues" target="_blank" rel="noopener noreferrer">Report an issue <i data-lucide="arrow-up-right"></i></a>
+        <a href="https://github.com/TajkirHossen-14/PixelPalette/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License <i data-lucide="arrow-up-right"></i></a>
+      </nav>
+    </div>
+    <div class="container footer-bottom">
+      <p>© 2026 PixelPalette. Open source.</p>
+    </div>
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"><i data-lucide="check-circle-2"></i><span>Copied!</span></div>
