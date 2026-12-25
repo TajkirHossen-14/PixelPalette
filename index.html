@@ -37,9 +37,28 @@
         <a class="nav-link" href="#contrast-checker">Contrast Checker</a>
       </div>
       <div class="nav-actions">
-        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme"><i data-lucide="sun"></i></button>
+        <button class="icon-button nav-toggle" id="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-menu">
+          <span class="burger" aria-hidden="true"><span></span><span></span><span></span></span>
+        </button>
+        <button class="icon-button theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" title="Toggle theme"><i data-lucide="sun"></i></button>
       </div>
     </nav>
+    <div class="mobile-menu" id="mobile-menu" aria-hidden="true">
+      <div class="mobile-menu-inner">
+        <nav class="mobile-menu-links" aria-label="Page sections">
+          <a class="nav-link" href="#color-picker" tabindex="-1"><i data-lucide="pipette"></i> Choose Color</a>
+          <a class="nav-link" href="#palette" tabindex="-1"><i data-lucide="palette"></i> Build Palette</a>
+          <a class="nav-link" href="#shades" tabindex="-1"><i data-lucide="layers"></i> Shades</a>
+          <a class="nav-link" href="#gradient-studio" tabindex="-1"><i data-lucide="blend"></i> Gradient Studio</a>
+          <a class="nav-link" href="#contrast-checker" tabindex="-1"><i data-lucide="contrast"></i> Contrast Checker</a>
+        </nav>
+        <div class="mobile-menu-footer">
+          <button class="mobile-theme-toggle theme-toggle" type="button" tabindex="-1" aria-label="Switch to dark mode">
+            <span class="theme-toggle-label">Theme</span><i data-lucide="sun"></i>
+          </button>
+        </div>
+      </div>
+    </div>
   </header>
 
   <main id="top" class="container page-shell">
