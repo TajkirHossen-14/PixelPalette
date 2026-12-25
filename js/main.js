@@ -412,8 +412,8 @@
 
   const savedTheme=storage.get("pixelpalette-theme",null); const dark=savedTheme?savedTheme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
   document.documentElement.dataset.theme=dark?"dark":"light";
-  function updateThemeIcon(){const isDark=document.documentElement.dataset.theme==="dark";$("#theme-toggle").innerHTML=`<i data-lucide="${isDark?"moon":"sun"}"></i>`;$("#theme-toggle").setAttribute("aria-label",`Switch to ${isDark?"light":"dark"} mode`);if(window.lucide)lucide.createIcons();}
-  $("#theme-toggle").addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;storage.set("pixelpalette-theme",next);updateThemeIcon();});
+  function updateThemeIcon(){const isDark=document.documentElement.dataset.theme==="dark",icon=`<i data-lucide="${isDark?"moon":"sun"}"></i>`;$$(".theme-toggle").forEach(btn=>{btn.innerHTML=btn.classList.contains("mobile-theme-toggle")?`<span class="theme-toggle-label">Theme</span>${icon}`:icon;btn.setAttribute("aria-label",`Switch to ${isDark?"light":"dark"} mode`);});if(window.lucide)lucide.createIcons();}
+  $$(".theme-toggle").forEach(btn=>btn.addEventListener("click",()=>{const next=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=next;storage.set("pixelpalette-theme",next);updateThemeIcon();}));
 
   function initFromUrl(){
     const params=new URLSearchParams(location.search),encoded=params.get("palette"),type=params.get("type");
@@ -459,10 +459,36 @@
         preferredId = null; // scrolled past it (e.g. scrollbar drag)
       }
       const current = [...linkById.keys()].find(id => visible.has(id));
-      navLinks.forEach(link => link.classList.remove("active"));
-      if (current) linkById.get(current)?.classList.add("active");
+      setActive(current);
     }, { rootMargin: "-30% 0px -60% 0px" });
     linkById.forEach((_, id) => { const section = document.getElementById(id); if (section) spy.observe(section); });
+  }
+
+  // Mobile hamburger menu: smooth open/close, closes on link tap, outside tap, Escape, or resize to desktop.
+  const header = $(".site-header");
+  const navToggle = $("#nav-toggle");
+  const mobileMenu = $("#mobile-menu");
+  if (header && navToggle && mobileMenu) {
+    const menuLinks = $$("#mobile-menu .nav-link");
+    const menuFocusables = $$("#mobile-menu .nav-link, #mobile-menu .mobile-theme-toggle");
+    const setMenu = (open) => {
+      header.classList.toggle("menu-open", open);
+      navToggle.setAttribute("aria-expanded", String(open));
+      navToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+      mobileMenu.setAttribute("aria-hidden", String(!open));
+      menuFocusables.forEach(el => { el.tabIndex = open ? 0 : -1; });
+    };
+    navToggle.addEventListener("click", () => setMenu(!header.classList.contains("menu-open")));
+    menuLinks.forEach(link => link.addEventListener("click", () => setMenu(false)));
+    document.addEventListener("click", event => {
+      if (header.classList.contains("menu-open") && !event.target.closest(".site-header")) setMenu(false);
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && header.classList.contains("menu-open")) { setMenu(false); navToggle.focus(); }
+    });
+    window.addEventListener("resize", () => {
+      if (window.innerWidth > 820 && header.classList.contains("menu-open")) setMenu(false);
+    });
   }
 
   // Offline support: register the service worker (HTTPS or localhost only).
